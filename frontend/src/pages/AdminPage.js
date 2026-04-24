@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, ShoppingCart, Users, IndianRupee, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Package, ShoppingCart, Users, IndianRupee, Plus, Pencil, Trash2, Download } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -222,7 +222,7 @@ export default function AdminPage() {
         </TabsContent>
 
         <TabsContent value="orders">
-          <div className="flex items-center gap-4 mb-6">
+          <div className="flex items-center justify-between gap-4 mb-6">
             <Select value={statusFilter} onValueChange={v => setStatusFilter(v === 'all' ? '' : v)}>
               <SelectTrigger className="w-48 bg-card border-border/40 rounded-sm" data-testid="admin-order-status-filter">
                 <SelectValue placeholder="Filter by status" />
@@ -236,6 +236,38 @@ export default function AdminPage() {
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
+            {orders.length > 0 && (
+              <Button
+                onClick={() => {
+                  const headers = ['Order ID','Date','Status','Payment','Customer','Email','Phone','Address','City','State','Pincode','Products','Total (INR)'];
+                  const rows = orders.map(o => {
+                    const a = o.shipping_address || {};
+                    return [
+                      o.id, new Date(o.created_at).toLocaleDateString('en-IN'), o.status, o.payment_method || 'COD',
+                      o.user_name, o.user_email, a.phone || '', a.address || '', a.city || '', a.state || '', a.pincode || '',
+                      (o.items || []).map(i => `${i.name} x${i.quantity}`).join('; '), o.total
+                    ];
+                  });
+                  const esc = v => { const s = String(v); return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g,'""')}"` : s; };
+                  const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
+                  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = `trendsmyshop-admin-orders-${new Date().toISOString().slice(0,10)}.csv`;
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  URL.revokeObjectURL(url);
+                  toast.success('Admin orders CSV downloaded');
+                }}
+                variant="outline"
+                data-testid="admin-download-orders-csv-btn"
+                className="rounded-sm border-border/40 hover:border-[#0066FF] hover:text-[#0066FF] text-sm gap-2"
+              >
+                <Download className="h-4 w-4" /> Export CSV
+              </Button>
+            )}
           </div>
 
           <div className="border border-border/40 divide-y divide-border/40" data-testid="admin-orders-list">
