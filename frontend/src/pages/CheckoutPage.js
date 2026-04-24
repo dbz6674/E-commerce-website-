@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -11,12 +11,12 @@ import { toast } from 'sonner';
 
 export default function CheckoutPage() {
   const { items, total, clearCart } = useCart();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(null);
   const [form, setForm] = useState({
-    name: user?.name || '',
+    name: '',
     phone: '',
     address: '',
     city: '',
@@ -24,10 +24,20 @@ export default function CheckoutPage() {
     pincode: ''
   });
 
-  if (!user) {
-    navigate('/login?redirect=/checkout');
-    return null;
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/login?redirect=/checkout');
+    }
+    if (user && !form.name) {
+      setForm(f => ({ ...f, name: user.name || '' }));
+    }
+  }, [user, authLoading, navigate, form.name]);
+
+  if (authLoading) {
+    return <div className="max-w-7xl mx-auto px-6 py-24 text-center text-muted-foreground">Loading...</div>;
   }
+
+  if (!user) return null;
 
   if (items.length === 0 && !orderPlaced) {
     return (
