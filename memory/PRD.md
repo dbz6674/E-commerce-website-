@@ -44,9 +44,16 @@ Build "trendsmyshop" — a next-generation e-commerce platform for digital and e
 - CSV export on Orders page (customer) and Admin orders tab
 - No email verification — clean registration flow
 
+### Phase 3 Updates (Apr 24, 2026)
+- Product image upload: Admin can upload images from device (cloud-hosted via Emergent Object Storage)
+- Upload supports JPEG, PNG, WebP, GIF up to 5MB
+- Images served via /api/files/{path} with Cache-Control headers
+- Admin form: drag-and-drop upload area + URL fallback option
+- Backend: POST /api/upload/image + GET /api/files/{path:path}
+
 ### Testing
-- Backend: 100% pass rate (16/16 endpoints)
-- Frontend: 100% pass rate (all flows verified via curl + Playwright screenshots)
+- Backend: 100% pass rate (all endpoints including upload/serve)
+- Frontend: 100% pass rate (all flows verified)
 
 ## Prioritized Backlog
 
