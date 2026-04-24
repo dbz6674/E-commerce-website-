@@ -1,0 +1,158 @@
+{
+  "theme_and_archetype": {
+    "domain": "E-commerce (Digital and Electronic Goods)",
+    "theme": "Dark Mode (Primary) with Light Toggle",
+    "archetype": "Archetype 4 (Swiss & High-Contrast) + Elements of Archetype 7 (Electric & Neon)",
+    "reasoning": "A sleek electronic storefront needs a high-end, authoritative tech feel (Swiss & High-Contrast). Pure black and white ensure the products stand out, while Electric Blue serves purely as a functional action color to drive conversions and signal interactivity."
+  },
+  "design_philosophy": {
+    "core_principles": [
+      "Color is Function Only: 95% of the UI is monochrome (deep blacks, slate greys, pure white). Color exists only to guide action.",
+      "The Product is the Hero: Zero distractions. Use generous padding, dark canvases, and sharp typography to elevate the product images.",
+      "The Technical Look: Expose the skeleton. Use 1px grid borders for product catalogs instead of floating cards.",
+      "Optical Clarity: Glassmorphism should feel like milled crystal, not muddy transparency."
+    ],
+    "forbidden_patterns": [
+      "No default 'Inter', 'Roboto', or 'Open Sans' for headings.",
+      "No generic full-screen gradients. Flat dark colors or subtle noise textures only.",
+      "No floating soft-shadow cards in dark mode. Use 1px solid strokes or 'Inner Glow' highlights.",
+      "No placeholder images. Use provided realistic URLs."
+    ]
+  },
+  "colors": {
+    "dark_mode": {
+      "background_base": "#03040B",
+      "background_surface": "#0A0D14",
+      "text_primary": "#FFFFFF",
+      "text_secondary": "#A1A1AA",
+      "border_default": "rgba(255, 255, 255, 0.1)",
+      "brand_primary": "#0066FF",
+      "brand_primary_hover": "#1A75FF",
+      "brand_accent_glow": "rgba(0, 102, 255, 0.4)",
+      "status_error": "#FF3B30",
+      "status_success": "#22C55E"
+    },
+    "light_mode": {
+      "background_base": "#FAFAFA",
+      "background_surface": "#FFFFFF",
+      "text_primary": "#03040B",
+      "text_secondary": "#52525B",
+      "border_default": "rgba(0, 0, 0, 0.1)",
+      "brand_primary": "#0055FF",
+      "brand_primary_hover": "#0044CC",
+      "brand_accent_glow": "rgba(0, 85, 255, 0.2)",
+      "status_error": "#DC2626",
+      "status_success": "#16A34A"
+    }
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Outfit",
+      "body": "IBM Plex Sans",
+      "mono_accent": "JetBrains Mono"
+    },
+    "scales": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-medium",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-medium",
+      "h3": "text-xl sm:text-2xl tracking-tight font-medium",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed font-light",
+      "small_label": "text-xs tracking-[0.2em] uppercase font-mono text-secondary"
+    },
+    "typesetting_rules": [
+      "Headlines > 32px MUST use tracking-tight or tracking-tighter.",
+      "Overlines and tags MUST be Uppercase + Tiny + Wide Spacing (tracking-[0.2em]) using mono font.",
+      "Hierarchy gap: Jump between a heading and its subheading must not exceed 2 Tailwind steps."
+    ]
+  },
+  "layout_and_spacing": {
+    "spacing_scale": "p-1, p-2, p-4, p-6, p-8, p-12, p-16, p-24, p-32",
+    "patterns": {
+      "product_catalog": "Grid Borders (The 'Technical' Look). border-collapse style layout. Products have border-r border-b border-border/40. No gaps.",
+      "bento_features": "Wide gaps (gap-8), mix 3+ shapes (Hero col-span-8 row-span-2, Square col-span-4, Tall col-span-4 row-span-2).",
+      "general_alignment": "Left-align dense content and product names. Center-align only high-impact hero headings if balanced."
+    },
+    "image_constraints": "Images MUST NOT exceed 80vh on mobile devices. Use max-h-[80vh] md:max-h-none."
+  },
+  "surface_and_materials": {
+    "header": {
+      "style": "Glassmorphism (The 'Crystal' Variant)",
+      "classes": "backdrop-blur-xl bg-black/60 border-b border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.12)] z-50 sticky top-0"
+    },
+    "product_card": {
+      "style": "Flat/Technical",
+      "classes": "bg-transparent border border-white/10 hover:border-white/30 transition-colors duration-300",
+      "image_container": "bg-white/5 relative overflow-hidden group"
+    },
+    "buttons": {
+      "primary": "bg-[#0066FF] text-white hover:bg-[#1A75FF] hover:shadow-[0_0_15px_rgba(0,102,255,0.4)] transition-all duration-200 rounded-sm font-medium",
+      "secondary": "bg-transparent text-white border border-white/20 hover:border-white/50 hover:bg-white/5 transition-all duration-200 rounded-sm"
+    }
+  },
+  "components": {
+    "strategy": "ALWAYS use pure HTML + Tailwind for marketing/catalog structures to achieve grid borders. Use Shadcn for complex interactions (Cart Sheet, Auth Dialog, Dropdowns).",
+    "specific_overrides": {
+      "cards": "Remove rounded borders. Go cardless or use sharp edges (rounded-none or max rounded-sm).",
+      "inputs": "Use Shadcn Input. Customize to bg-black/20, border-white/10, focus:border-[#0066FF] focus:ring-1 focus:ring-[#0066FF].",
+      "sheet": "For Cart. Dark glass background (bg-[#0A0D14]/90 backdrop-blur-xl border-l border-white/10).",
+      "tabs": "Override fixed height (h-9) with h-auto."
+    }
+  },
+  "animations_and_interactions": {
+    "hover_states": "ALWAYS explicitly set text color on hover. Example: hover:bg-white/10 hover:text-white.",
+    "focus_states": "MUST have higher contrast. focus:ring-2 focus:ring-[#0066FF] focus:outline-none.",
+    "transitions": "Use specific properties. Example: transition-colors duration-300 ease-in-out.",
+    "marquee": "The 'Editorial Ribbon': Mono font, text-xs, wide tracking, border-y border-white/10, very slow smooth drift.",
+    "accessibility": "Respect prefers-reduced-motion. Add aria-hidden='true' to purely decorative animations."
+  },
+  "image_urls": {
+    "hero_background": {
+      "url": "https://images.pexels.com/photos/6727766/pexels-photo-6727766.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Abstract neon blue geometric light installation on dark background. Use for hero section or atmospheric overlays."
+    },
+    "product_1": {
+      "url": "https://images.pexels.com/photos/13922272/pexels-photo-13922272.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Smartwatch with sleek black casing and blue light illumination. Perfect for featured product."
+    },
+    "product_2": {
+      "url": "https://images.unsplash.com/photo-1578517580179-b517dc10c833?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHwxfHx3aXJlbGVzcyUyMGhlYWRwaG9uZSUyMGJsYWNrfGVufDB8fHx8MTc3NzAwNjMwN3ww&ixlib=rb-4.1.0&q=85",
+      "description": "Premium matte black wireless headphone."
+    },
+    "product_3": {
+      "url": "https://images.unsplash.com/photo-1658700054661-84feecc48f84?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwxfHxtZWNoYW5pY2FsJTIwa2V5Ym9hcmQlMjBkYXJrfGVufDB8fHx8MTc3NzAwNjMwN3ww&ixlib=rb-4.1.0&q=85",
+      "description": "Dark mechanical keyboard with subtle RGB."
+    },
+    "product_4": {
+      "url": "https://images.unsplash.com/photo-1735197087482-9bda482f6204?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjB0ZWNoJTIwZ2FkZ2V0fGVufDB8fHx8MTc3NzAwNjMwM3ww&ixlib=rb-4.1.0&q=85",
+      "description": "Close up of a sleek modern laptop keyboard."
+    },
+    "product_5": {
+      "url": "https://images.unsplash.com/photo-1758186346616-8929d746a3ae?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjB0ZWNoJTIwZ2FkZ2V0fGVufDB8fHx8MTc3NzAwNjMwM3ww&ixlib=rb-4.1.0&q=85",
+      "description": "Close-up of a blue smartphone camera array."
+    },
+    "logo_placeholder": {
+      "url": "",
+      "description": "DO NOT USE IMAGE LOGO. Use text-based logo 'TRENDSMYSHOP' with Outfit font, font-black, tracking-tighter."
+    }
+  },
+  "data_testid_conventions": {
+    "rule": "All interactive and key informational elements MUST include a data-testid attribute.",
+    "format": "kebab-case, role-based (NOT appearance-based)",
+    "examples": [
+      "product-card-link",
+      "add-to-cart-button",
+      "cart-sheet-trigger",
+      "checkout-cod-submit",
+      "theme-toggle-button",
+      "auth-login-submit"
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Install lucide-react for standard icons.",
+    "Ensure dark mode is the default state or the user is immediately prompted with the dark theme view.",
+    "Implement pure HTML+Tailwind CSS for product catalog grid (border-collapse, border-r border-b) to create the 'Technical' look. Avoid Shadcn Card for product grid.",
+    "For user auth, use Shadcn Form, Input, and Button wrapped in a Dialog or standard page, applying the sharp edge and dark mode overrides.",
+    "Use JetBrains Mono font for prices, SKU labels, and small technical details.",
+    "Make sure all images use the provided URLs from the image_urls section."
+  ]
+}
