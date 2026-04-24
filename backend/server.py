@@ -4,11 +4,13 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-from fastapi import FastAPI, APIRouter, Request, HTTPException, Response
+from fastapi import FastAPI, APIRouter, Request, HTTPException, Response, UploadFile, File
+from fastapi.responses import StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import requests as http_requests
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime, timezone, timedelta
@@ -16,6 +18,7 @@ import bcrypt
 import jwt
 import uuid
 from bson import ObjectId
+import io
 
 # MongoDB
 mongo_url = os.environ['MONGO_URL']
@@ -29,6 +32,42 @@ JWT_ALGORITHM = "HS256"
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
+
+# ── Object Storage ────────────────────────────────────────────
+
+STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
+EMERGENT_KEY = os.environ.get("EMERGENT_LLM_KEY")
+APP_NAME = "trendsmyshop"
+storage_key = None
+
+def init_storage():
+    global storage_key
+    if storage_key:
+        return storage_key
+    resp = http_requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_KEY}, timeout=30)
+    resp.raise_for_status()
+    storage_key = resp.json()["storage_key"]
+    logger.info("Object storage initialized")
+    return storage_key
+
+def put_object(path: str, data: bytes, content_type: str) -> dict:
+    key = init_storage()
+    resp = http_requests.put(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key, "Content-Type": content_type},
+        data=data, timeout=120
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+def get_object(path: str):
+    key = init_storage()
+    resp = http_requests.get(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key}, timeout=60
+    )
+    resp.raise_for_status()
+    return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
 
 # ── Auth Helpers ──────────────────────────────────────────────
 
@@ -212,6 +251,56 @@ async def refresh(request: Request, response: Response):
         raise HTTPException(status_code=401, detail="Refresh token expired")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+# ── Image Upload & Serve ─────────────────────────────────────
+
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5MB
+
+@api_router.post("/upload/image")
+async def upload_image(request: Request, file: UploadFile = File(...)):
+    await require_admin(request)
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="Only JPEG, PNG, WebP, and GIF images are allowed")
+    data = await file.read()
+    if len(data) > MAX_IMAGE_SIZE:
+        raise HTTPException(status_code=400, detail="Image must be under 5MB")
+    ext = file.filename.split(".")[-1].lower() if "." in file.filename else "jpg"
+    storage_path = f"{APP_NAME}/products/{uuid.uuid4()}.{ext}"
+    try:
+        result = put_object(storage_path, data, file.content_type)
+        stored_path = result.get("path", storage_path)
+        await db.files.insert_one({
+            "id": str(uuid.uuid4()),
+            "storage_path": stored_path,
+            "original_filename": file.filename,
+            "content_type": file.content_type,
+            "size": result.get("size", len(data)),
+            "is_deleted": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        backend_url = os.environ.get("FRONTEND_URL", "")
+        image_url = f"{backend_url}/api/files/{stored_path}"
+        return {"image_url": image_url, "storage_path": stored_path}
+    except Exception as e:
+        logger.error(f"Image upload failed: {e}")
+        raise HTTPException(status_code=500, detail="Image upload failed")
+
+@api_router.get("/files/{path:path}")
+async def serve_file(path: str):
+    record = await db.files.find_one({"storage_path": path, "is_deleted": False})
+    if not record:
+        raise HTTPException(status_code=404, detail="File not found")
+    try:
+        data, content_type = get_object(path)
+        return Response(
+            content=data,
+            media_type=record.get("content_type", content_type),
+            headers={"Cache-Control": "public, max-age=31536000"}
+        )
+    except Exception as e:
+        logger.error(f"File serve failed: {e}")
+        raise HTTPException(status_code=500, detail="File not found")
 
 # ── Product Endpoints ────────────────────────────────────────
 
@@ -472,6 +561,11 @@ async def startup():
     await db.orders.create_index("id", unique=True)
     await db.orders.create_index("user_id")
     await db.login_attempts.create_index("identifier")
+    await db.files.create_index("storage_path")
+    try:
+        init_storage()
+    except Exception as e:
+        logger.error(f"Storage init failed: {e}")
     await seed_admin()
     await seed_products()
     logger.info("trendsmyshop API started")

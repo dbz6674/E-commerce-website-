@@ -1,5 +1,6 @@
 import requests
 import sys
+import io
 from datetime import datetime
 
 class TrendsMyShopAPITester:
@@ -177,6 +178,167 @@ class TrendsMyShopAPITester:
             }
         )
 
+    def test_upload_image_without_auth(self):
+        """Test image upload without authentication"""
+        url = f"{self.base_url}/api/upload/image"
+        
+        # Create a simple test image (1x1 pixel PNG)
+        test_image_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\tpHYs\x00\x00\x0b\x13\x00\x00\x0b\x13\x01\x00\x9a\x9c\x18\x00\x00\x00\x0cIDATx\x9cc```\x00\x00\x00\x04\x00\x01\xdd\x8d\xb4\x1c\x00\x00\x00\x00IEND\xaeB`\x82'
+        
+        files = {'file': ('test.png', io.BytesIO(test_image_data), 'image/png')}
+        
+        self.tests_run += 1
+        print(f"\n🔍 Testing Image Upload (No Auth)...")
+        print(f"   URL: {url}")
+        
+        try:
+            response = self.session.post(url, files=files)
+            success = response.status_code == 401
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                return True, {}
+            else:
+                print(f"❌ Failed - Expected 401, got {response.status_code}")
+                return False, {}
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            return False, {}
+
+    def test_upload_image_with_admin_auth(self):
+        """Test image upload with admin authentication"""
+        url = f"{self.base_url}/api/upload/image"
+        
+        # Create a simple test image (1x1 pixel PNG)
+        test_image_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\tpHYs\x00\x00\x0b\x13\x00\x00\x0b\x13\x01\x00\x9a\x9c\x18\x00\x00\x00\x0cIDATx\x9cc```\x00\x00\x00\x04\x00\x01\xdd\x8d\xb4\x1c\x00\x00\x00\x00IEND\xaeB`\x82'
+        
+        files = {'file': ('test.png', io.BytesIO(test_image_data), 'image/png')}
+        
+        self.tests_run += 1
+        print(f"\n🔍 Testing Image Upload (Admin Auth)...")
+        print(f"   URL: {url}")
+        
+        try:
+            # First login as admin to get session cookies
+            login_response = self.session.post(
+                f"{self.base_url}/api/auth/login",
+                json={"email": "admin@trendsmyshop.com", "password": "Admin@123"}
+            )
+            
+            if login_response.status_code != 200:
+                print(f"❌ Failed - Admin login failed: {login_response.status_code}")
+                return False, {}
+            
+            # Now try to upload image with session cookies
+            response = self.session.post(url, files=files)
+            success = response.status_code == 200
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                try:
+                    result = response.json()
+                    print(f"   Image URL: {result.get('image_url', 'N/A')}")
+                    return True, result
+                except:
+                    return True, {}
+            else:
+                print(f"❌ Failed - Expected 200, got {response.status_code}")
+                try:
+                    error_detail = response.json()
+                    print(f"   Error: {error_detail}")
+                except:
+                    print(f"   Response: {response.text[:200]}")
+                return False, {}
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            return False, {}
+
+    def test_serve_uploaded_file(self, file_path):
+        """Test serving uploaded file"""
+        if not file_path:
+            print("❌ Skipping file serve test - no file path provided")
+            return False, {}
+            
+        url = f"{self.base_url}/api/files/{file_path}"
+        
+        self.tests_run += 1
+        print(f"\n🔍 Testing File Serve...")
+        print(f"   URL: {url}")
+        
+        try:
+            response = self.session.get(url)
+            success = response.status_code == 200
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                print(f"   Content-Type: {response.headers.get('Content-Type', 'N/A')}")
+                print(f"   Content-Length: {len(response.content)} bytes")
+                return True, {}
+            else:
+                print(f"❌ Failed - Expected 200, got {response.status_code}")
+                return False, {}
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            return False, {}
+
+    def test_upload_invalid_file_type(self):
+        """Test uploading invalid file type"""
+        url = f"{self.base_url}/api/upload/image"
+        
+        # Create a text file instead of image
+        test_file_data = b'This is not an image file'
+        files = {'file': ('test.txt', io.BytesIO(test_file_data), 'text/plain')}
+        
+        self.tests_run += 1
+        print(f"\n🔍 Testing Invalid File Type Upload...")
+        print(f"   URL: {url}")
+        
+        try:
+            # Login as admin first
+            login_response = self.session.post(
+                f"{self.base_url}/api/auth/login",
+                json={"email": "admin@trendsmyshop.com", "password": "Admin@123"}
+            )
+            
+            if login_response.status_code != 200:
+                print(f"❌ Failed - Admin login failed: {login_response.status_code}")
+                return False, {}
+            
+            response = self.session.post(url, files=files)
+            success = response.status_code == 400
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                return True, {}
+            else:
+                print(f"❌ Failed - Expected 400, got {response.status_code}")
+                return False, {}
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            return False, {}
+
+    def test_create_product_with_uploaded_image(self, image_url):
+        """Test creating product with uploaded image"""
+        if not image_url:
+            print("❌ Skipping product creation test - no image URL provided")
+            return False, {}
+            
+        return self.run_test(
+            "Create Product with Uploaded Image",
+            "POST",
+            "products",
+            200,
+            data={
+                "name": "Test Product with Uploaded Image",
+                "description": "Test product created with uploaded image",
+                "price": 1500,
+                "category": "Test",
+                "image_url": image_url,
+                "stock": 10,
+                "featured": False
+            }
+        )
+
 def main():
     print("🚀 Starting TrendsMyShop API Tests")
     print("=" * 50)
@@ -215,6 +377,30 @@ def main():
     print("\n🚫 Testing Unauthorized Access (After Logout)...")
     tester.test_admin_stats_without_auth()
     tester.test_create_product_without_auth()
+    
+    # Test image upload functionality
+    print("\n📸 Testing Image Upload Functionality...")
+    tester.test_upload_image_without_auth()
+    
+    # Test image upload with admin auth
+    upload_success, upload_response = tester.test_upload_image_with_admin_auth()
+    uploaded_image_url = None
+    uploaded_file_path = None
+    
+    if upload_success and upload_response:
+        uploaded_image_url = upload_response.get('image_url')
+        uploaded_file_path = upload_response.get('storage_path')
+        
+        # Test serving the uploaded file
+        if uploaded_file_path:
+            tester.test_serve_uploaded_file(uploaded_file_path)
+        
+        # Test creating product with uploaded image
+        if uploaded_image_url:
+            tester.test_create_product_with_uploaded_image(uploaded_image_url)
+    
+    # Test invalid file type upload
+    tester.test_upload_invalid_file_type()
     
     # Print results
     print("\n" + "=" * 50)

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, ShoppingCart, Users, IndianRupee, Plus, Pencil, Trash2, Download } from 'lucide-react';
+import { Package, ShoppingCart, Users, IndianRupee, Plus, Pencil, Trash2, Download, Upload, ImageIcon } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,9 +43,43 @@ function ProductForm({ product, onClose, onSaved }) {
     featured: product?.featured || false,
   });
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [imagePreview, setImagePreview] = useState(product?.image_url || '');
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be under 5MB');
+      return;
+    }
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const { data } = await api.post('/upload/image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      setForm(f => ({ ...f, image_url: data.image_url }));
+      setImagePreview(data.image_url);
+      toast.success('Image uploaded');
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.image_url) {
+      toast.error('Please upload or provide an image');
+      return;
+    }
     setLoading(true);
     try {
       if (product) {
@@ -95,9 +129,49 @@ function ProductForm({ product, onClose, onSaved }) {
         <Label className="text-xs tracking-[0.15em] uppercase font-mono text-muted-foreground mb-1.5 block">Category</Label>
         <Input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} required data-testid="admin-product-category" className="bg-card border-border/40 focus:border-[#0066FF] rounded-sm" />
       </div>
+
+      {/* Image Upload */}
       <div>
-        <Label className="text-xs tracking-[0.15em] uppercase font-mono text-muted-foreground mb-1.5 block">Image URL</Label>
-        <Input value={form.image_url} onChange={e => setForm(f => ({ ...f, image_url: e.target.value }))} required data-testid="admin-product-image" className="bg-card border-border/40 focus:border-[#0066FF] rounded-sm" />
+        <Label className="text-xs tracking-[0.15em] uppercase font-mono text-muted-foreground mb-1.5 block">Product Image</Label>
+        <div className="space-y-3">
+          {/* Upload button */}
+          <label
+            className={`flex items-center justify-center gap-2 border-2 border-dashed border-border/40 hover:border-[#0066FF]/50 rounded-sm p-4 cursor-pointer transition-colors duration-200 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
+            data-testid="admin-product-image-upload"
+          >
+            <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+            {uploading ? (
+              <span className="text-sm text-muted-foreground">Uploading...</span>
+            ) : (
+              <>
+                <Upload className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">Click to upload image</span>
+                <span className="text-xs text-muted-foreground/60 font-mono">(max 5MB)</span>
+              </>
+            )}
+          </label>
+
+          {/* Preview */}
+          {imagePreview && (
+            <div className="flex items-center gap-3 bg-muted/30 border border-border/40 p-2 rounded-sm">
+              <img src={imagePreview} alt="Preview" className="w-12 h-12 object-cover border border-border/40" onError={(e) => { e.target.style.display = 'none'; }} />
+              <span className="text-xs text-muted-foreground truncate flex-1 font-mono">{imagePreview.length > 50 ? '...' + imagePreview.slice(-50) : imagePreview}</span>
+            </div>
+          )}
+
+          {/* Or use URL */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground font-mono">OR</span>
+            <div className="flex-1 h-px bg-border/40" />
+          </div>
+          <Input
+            value={form.image_url}
+            onChange={e => { setForm(f => ({ ...f, image_url: e.target.value })); setImagePreview(e.target.value); }}
+            placeholder="Paste image URL"
+            data-testid="admin-product-image-url"
+            className="bg-card border-border/40 focus:border-[#0066FF] rounded-sm text-xs"
+          />
+        </div>
       </div>
       <label className="flex items-center gap-2 text-sm cursor-pointer">
         <input type="checkbox" checked={form.featured} onChange={e => setForm(f => ({ ...f, featured: e.target.checked }))} className="accent-[#0066FF]" />
