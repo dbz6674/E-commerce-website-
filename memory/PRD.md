@@ -38,9 +38,15 @@ Build "trendsmyshop" — a next-generation e-commerce platform for digital and e
 - Dark/Light mode toggle
 - Responsive design
 
+### Phase 2 Updates (Apr 24, 2026)
+- Checkout page redesigned: 3 numbered sections (Customer Details, Shipping Address, Payment Method with COD selected)
+- Order confirmation shows delivery details (name, phone, full address)
+- CSV export on Orders page (customer) and Admin orders tab
+- No email verification — clean registration flow
+
 ### Testing
 - Backend: 100% pass rate (16/16 endpoints)
-- Frontend: 100% pass rate (all flows verified)
+- Frontend: 100% pass rate (all flows verified via curl + Playwright screenshots)
 
 ## Prioritized Backlog
 
