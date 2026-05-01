@@ -16,6 +16,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(null);
+  const [step, setStep] = useState('form'); // 'form' or 'review'
   const [form, setForm] = useState({
     name: '',
     phone: '',
@@ -101,6 +102,11 @@ export default function CheckoutPage() {
       toast.error('Please fill all shipping details');
       return;
     }
+    // Move to review step
+    setStep('review');
+  };
+
+  const handleConfirmOrder = async () => {
     setLoading(true);
     try {
       const { data } = await api.post('/orders', {
@@ -120,6 +126,125 @@ export default function CheckoutPage() {
   const shippingCost = total >= 5000 ? 0 : 99;
   const grandTotal = total + shippingCost;
 
+  // ── REVIEW STEP ──────────────────────────────────────────
+  if (step === 'review') {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-12" data-testid="checkout-review-page">
+        <button
+          onClick={() => setStep('form')}
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-8"
+          data-testid="back-to-form-btn"
+        >
+          <ArrowLeft className="h-4 w-4" /> Edit Details
+        </button>
+        <p className="text-xs tracking-[0.2em] uppercase font-mono text-[#0066FF] mb-2">Review Order</p>
+        <h1 className="text-4xl sm:text-5xl tracking-tighter font-medium mb-10">Confirm Your Order</h1>
+
+        {/* Order Details Card */}
+        <div className="border border-border/40 divide-y divide-border/40" data-testid="review-order-details">
+          {/* Customer Details */}
+          <div className="p-6">
+            <h3 className="text-xs tracking-[0.2em] uppercase font-mono text-muted-foreground mb-4">Customer Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <span className="text-xs text-muted-foreground block mb-1">Name</span>
+                <span className="text-sm font-medium" data-testid="review-name">{form.name}</span>
+              </div>
+              <div>
+                <span className="text-xs text-muted-foreground block mb-1">Contact Number</span>
+                <span className="text-sm font-mono" data-testid="review-phone">{form.phone}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Address */}
+          <div className="p-6">
+            <h3 className="text-xs tracking-[0.2em] uppercase font-mono text-muted-foreground mb-4">Delivery Address</h3>
+            <div className="space-y-2">
+              <p className="text-sm" data-testid="review-address">{form.address}</p>
+              <p className="text-sm">
+                <span data-testid="review-city">{form.city}</span>, <span>{form.state}</span>
+              </p>
+              <p className="text-sm font-mono" data-testid="review-pincode">Pincode: {form.pincode}</p>
+            </div>
+          </div>
+
+          {/* Payment Method */}
+          <div className="p-6">
+            <h3 className="text-xs tracking-[0.2em] uppercase font-mono text-muted-foreground mb-4">Payment Method</h3>
+            <div className="flex items-center gap-3" data-testid="review-payment-method">
+              <Banknote className="h-5 w-5 text-[#0066FF]" />
+              <div>
+                <span className="text-sm font-medium">Cash on Delivery</span>
+                <p className="text-xs text-muted-foreground">Pay when your order arrives</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Order Items */}
+          <div className="p-6">
+            <h3 className="text-xs tracking-[0.2em] uppercase font-mono text-muted-foreground mb-4">Items ({items.reduce((s, i) => s + i.quantity, 0)})</h3>
+            <div className="space-y-3">
+              {items.map(item => (
+                <div key={item.product_id} className="flex items-center gap-3">
+                  <img src={item.image_url} alt={item.name} className="w-12 h-12 object-cover border border-border/40" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{item.name}</p>
+                    <p className="text-xs text-muted-foreground font-mono">Qty: {item.quantity}</p>
+                  </div>
+                  <span className="font-mono text-sm">{formatPrice(item.price * item.quantity)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Total */}
+          <div className="p-6 bg-muted/20">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="font-mono">{formatPrice(total)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Shipping</span>
+                <span className="font-mono">{shippingCost === 0 ? <span className="text-green-500">Free</span> : formatPrice(shippingCost)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Payment</span>
+                <span className="font-mono">Cash on Delivery</span>
+              </div>
+              <div className="flex justify-between items-center pt-3 border-t border-border/40 mt-3">
+                <span className="font-medium text-base">Total Amount</span>
+                <span className="font-mono text-2xl font-medium text-[#0066FF]" data-testid="review-total">{formatPrice(grandTotal)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Confirm Button */}
+        <div className="mt-8 flex flex-col sm:flex-row gap-3">
+          <Button
+            onClick={handleConfirmOrder}
+            disabled={loading}
+            data-testid="confirm-order-btn"
+            className="flex-1 bg-[#0066FF] text-white hover:bg-[#1A75FF] hover:shadow-[0_0_15px_rgba(0,102,255,0.4)] rounded-sm font-medium h-12 text-base transition-all duration-200"
+          >
+            {loading ? 'Placing Order...' : `Confirm Order  -  ${formatPrice(grandTotal)}`}
+          </Button>
+          <Button
+            onClick={() => setStep('form')}
+            variant="outline"
+            className="rounded-sm h-12 border-border/40 hover:border-foreground/30"
+            data-testid="edit-details-btn"
+          >
+            Edit Details
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── FORM STEP ──────────────────────────────────────────
   return (
     <div className="max-w-7xl mx-auto px-6 py-12" data-testid="checkout-page">
       <Link to="/cart" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-8">
@@ -265,13 +390,14 @@ export default function CheckoutPage() {
           </div>
 
           {/* Place Order Button */}
+          {/* Place Order Button */}
           <Button
             type="submit"
             disabled={loading}
             data-testid="checkout-cod-submit"
             className="w-full bg-[#0066FF] text-white hover:bg-[#1A75FF] hover:shadow-[0_0_15px_rgba(0,102,255,0.4)] rounded-sm font-medium h-12 text-base transition-all duration-200"
           >
-            {loading ? 'Placing Order...' : `Place Order  -  ${formatPrice(grandTotal)} (COD)`}
+            Review &amp; Confirm Order
           </Button>
         </form>
 
